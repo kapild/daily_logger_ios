@@ -24,6 +24,7 @@ targets:
     sources:
       - App/Sources
       - App/Shared
+      - App/Assets.xcassets
     dependencies:
       - package: LoggerCore
       - target: DailyLoggerWidgets
@@ -57,6 +58,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(DL_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
   # The Home Screen widgets. They run on their own, so they need their own
   # Health entitlement and share settings with the app through the App Group.
