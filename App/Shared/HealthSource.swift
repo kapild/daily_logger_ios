@@ -1,35 +1,25 @@
 import HealthKit
 import LoggerCore
 
-/// Reads sleep and workouts from Apple Health, and asks Health to wake the
-/// app when new ones are saved (for example when Withings or your watch syncs
-/// a night).
+/// Reads sleep, workouts, steps and calories from Apple Health.
 final class HealthSource {
     static let shared = HealthSource()
     let store = HKHealthStore()
-    private let sleepType = HKCategoryType(.sleepAnalysis)
-    private let workoutType = HKObjectType.workoutType()
+    let sleepType = HKCategoryType(.sleepAnalysis)
+    let workoutType = HKObjectType.workoutType()
+    private var readTypes: Set<HKObjectType> {
+        [sleepType, workoutType, HKQuantityType(.stepCount), HKQuantityType(.activeEnergyBurned), HKQuantityType(.basalEnergyBurned)]
+    }
 
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
     func requestAccess() async throws {
-        try await store.requestAuthorization(toShare: [], read: [sleepType, workoutType])
+        try await store.requestAuthorization(toShare: [], read: readTypes)
     }
 
-    /// Sets up the wake-ups. Must run at every launch, before the app finishes launching.
-    func startObserving() {
-        guard available else { return }
-        for type in [sleepType, workoutType] as [HKSampleType] {
-            let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
-                guard error == nil else { completion(); return }
-                Task {
-                    await SyncCoordinator.shared.syncHealth(reason: "New data in Apple Health")
-                    completion()
-                }
-            }
-            store.execute(query)
-            store.enableBackgroundDelivery(for: type, frequency: .immediate) { _, _ in }
-        }
+    /// Whether Health has something to ask you: never asked, or a newer version reads more.
+    func shouldAsk() async -> Bool {
+        (try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)) == .shouldRequest
     }
 
     func sleepSamples(from: Date, to: Date) async throws -> [SleepSample] {
@@ -55,6 +45,39 @@ final class HealthSource {
                 start: Int64(w.startDate.timeIntervalSince1970 * 1000),
                 end: Int64(w.endDate.timeIntervalSince1970 * 1000),
                 source: w.sourceRevision.source.name)
+        }
+    }
+
+    /// Daily totals of `ids` added together, keyed by the start of the day. Health
+    /// counts each step once even when the phone and a watch both recorded it.
+    /// Nil if there is nothing, which usually means it isn't allowed.
+    func daily(_ ids: [HKQuantityTypeIdentifier], _ unit: HKUnit, from first: Date, to end: Date,
+               _ calendar: Calendar) async -> [Date: Int64]? {
+        var out: [Date: Double] = [:]
+        for id in ids {
+            for (day, value) in (try? await daily(id, unit, from: first, to: end, calendar)) ?? [:] {
+                out[day, default: 0] += value
+            }
+        }
+        return out.isEmpty ? nil : out.mapValues { Int64($0.rounded()) }
+    }
+
+    private func daily(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, from first: Date, to end: Date,
+                       _ calendar: Calendar) async throws -> [Date: Double] {
+        try await withCheckedThrowingContinuation { cont in
+            let q = HKStatisticsCollectionQuery(
+                quantityType: HKQuantityType(id),
+                quantitySamplePredicate: HKQuery.predicateForSamples(withStart: first, end: end, options: []),
+                options: .cumulativeSum, anchorDate: first, intervalComponents: DateComponents(day: 1))
+            q.initialResultsHandler = { _, results, error in
+                if let error { cont.resume(throwing: error); return }
+                var out: [Date: Double] = [:]
+                results?.enumerateStatistics(from: first, to: end) { s, _ in
+                    if let sum = s.sumQuantity() { out[calendar.startOfDay(for: s.startDate)] = sum.doubleValue(for: unit) }
+                }
+                cont.resume(returning: out)
+            }
+            store.execute(q)
         }
     }
 

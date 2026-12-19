@@ -11,31 +11,44 @@ packages:
 configFiles:
   Debug: Config/Signing.xcconfig
   Release: Config/Signing.xcconfig
+settings:
+  base:
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: false
+    CODE_SIGN_STYLE: Automatic
 targets:
   DailyLogger:
     type: application
     platform: iOS
     sources:
       - App/Sources
+      - App/Shared
     dependencies:
       - package: LoggerCore
+      - target: DailyLoggerWidgets
     entitlements:
       path: App/DailyLogger.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.developer.healthkit.background-delivery: true
+        com.apple.security.application-groups: [group.$(DL_BUNDLE_ID)]
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Daily Logger
-        CFBundleShortVersionString: "0.1"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: &version "0.2"
+        CFBundleVersion: &build "2"
+        CFBundleURLTypes:
+          - CFBundleURLName: $(DL_BUNDLE_ID)
+            CFBundleURLSchemes: [dailylogger]
+        DLAppGroup: group.$(DL_BUNDLE_ID)
         UILaunchScreen: {}
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSHealthShareUsageDescription: Daily Logger reads your sleep and workouts to write them to your calendar.
-        NSCalendarsFullAccessUsageDescription: Daily Logger writes sleep, workouts, places and commutes to the calendar you choose.
+        NSHealthShareUsageDescription: &health Daily Logger reads your sleep and workouts to write them to your calendar, and shows them with your steps and calories on its widget.
+        NSCalendarsFullAccessUsageDescription: &calendars Daily Logger writes sleep, workouts, places, commutes and quick logs to the calendar you choose, and shows your next events on its widget.
         NSLocationWhenInUseUsageDescription: Daily Logger uses your location to save home, office and gym.
         NSLocationAlwaysAndWhenInUseUsageDescription: Daily Logger notices when you arrive at or leave home, the office and the gym, to log commutes.
         NSMotionUsageDescription: Daily Logger uses motion to find drives when your car's Bluetooth automation isn't set up.
@@ -44,7 +57,35 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(DL_BUNDLE_ID)
-        TARGETED_DEVICE_FAMILY: "1"
-        SWIFT_VERSION: "5.0"
-        GENERATE_INFOPLIST_FILE: false
-        CODE_SIGN_STYLE: Automatic
+
+  # The Home Screen widgets. They run on their own, so they need their own
+  # Health entitlement and share settings with the app through the App Group.
+  DailyLoggerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - App/Widgets
+      - App/Shared
+    dependencies:
+      - package: LoggerCore
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    entitlements:
+      path: App/DailyLoggerWidgets.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups: [group.$(DL_BUNDLE_ID)]
+    info:
+      path: App/DailyLoggerWidgets-Info.plist
+      properties:
+        CFBundleDisplayName: Daily Logger
+        CFBundleShortVersionString: *version
+        CFBundleVersion: *build
+        DLAppGroup: group.$(DL_BUNDLE_ID)
+        NSHealthShareUsageDescription: *health
+        NSCalendarsFullAccessUsageDescription: *calendars
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(DL_BUNDLE_ID).widgets

@@ -2,13 +2,14 @@ import CoreMotion
 import EventKit
 import LoggerCore
 import SwiftUI
+import WidgetKit
 
 struct SetupView: View {
     @ObservedObject private var settings = Settings.shared
     @ObservedObject private var places = PlaceMonitor.shared
     @State private var calendars: [EKCalendar] = []
     @State private var calendarOK = CalendarStore.shared.authorized
-    @State private var healthAsked = UserDefaults.standard.bool(forKey: "healthAsked")
+    @State private var healthAsked = true
     @State private var status = Settings.shared.lastSync
     @State private var syncing = false
 
@@ -27,11 +28,11 @@ struct SetupView: View {
             } header: { Text("Status") }
 
             Section {
-                permission("Apple Health (sleep, workouts)", ok: healthAsked) {
+                permission("Apple Health (sleep, workouts, steps, calories)", ok: healthAsked) {
                     Task {
                         try? await HealthSource.shared.requestAccess()
-                        UserDefaults.standard.set(true, forKey: "healthAsked")
-                        healthAsked = true
+                        healthAsked = await !HealthSource.shared.shouldAsk()
+                        await SyncCoordinator.shared.syncHealth(reason: "Health access changed")
                     }
                 }
                 permission("Calendar (full access)", ok: calendarOK) {
@@ -85,6 +86,12 @@ struct SetupView: View {
             } header: { Text("4. Shortcuts automations") } footer: {
                 Text("iOS only tells apps about Wi-Fi and Bluetooth through Shortcuts automations. They take a few minutes to set up, once.")
             }
+
+            Section {
+                NavigationLink("Calendars in Next Up") { NextUpCalendarsView() }
+            } header: { Text("5. Widgets") } footer: {
+                Text("Touch and hold the Home Screen, tap Edit › Add Widget and search for Daily Logger. There are three: Quick log, Next Up and Health.")
+            }
         }
         .navigationTitle("Daily Logger")
         .onAppear {
@@ -92,6 +99,7 @@ struct SetupView: View {
             if calendarOK { calendars = CalendarStore.shared.writableCalendars() }
             status = Settings.shared.lastSync
         }
+        .task { healthAsked = await !HealthSource.shared.shouldAsk() }
     }
 
     private func placeSummary(_ p: Place) -> String {
@@ -107,6 +115,39 @@ struct SetupView: View {
             Spacer()
             if !ok { Button("Allow", action: action) }
         }
+    }
+}
+
+/// Which calendars the Next Up widget shows. iOS doesn't tell apps which ones
+/// you've hidden in the Calendar app, so it's chosen here.
+struct NextUpCalendarsView: View {
+    @State private var hidden = Shared.nextUpHidden
+    @State private var calendars = NextUpSource.calendars()
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(calendars, id: \.calendarIdentifier) { c in
+                    Toggle(isOn: shown(c.calendarIdentifier)) {
+                        VStack(alignment: .leading) {
+                            Text(c.title)
+                            Text(c.source.title).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } footer: {
+                Text("All-day events and Daily Logger's own events are always left out. If a Google calendar is missing, tick it at calendar.google.com/calendar/syncselect.")
+            }
+        }
+        .navigationTitle("Calendars in Next Up")
+    }
+
+    private func shown(_ id: String) -> Binding<Bool> {
+        Binding(get: { !hidden.contains(id) }, set: { on in
+            if on { hidden.remove(id) } else { hidden.insert(id) }
+            Shared.nextUpHidden = hidden
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.nextUp)
+        })
     }
 }
 

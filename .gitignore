@@ -5,3 +5,6 @@ DerivedData/
 .swiftpm/
 Config/Local.xcconfig
 .DS_Store
+# Written by xcodegen from project.yml
+App/*.entitlements
+App/*Info.plist

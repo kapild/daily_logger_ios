@@ -1,6 +1,7 @@
 import EventKit
 import Foundation
 import LoggerCore
+import WidgetKit
 
 /// Rebuilds calendar events from Apple Health and the signal log. One run at
 /// a time; every run is safe to repeat (events are matched by tag).
@@ -8,12 +9,13 @@ actor SyncCoordinator {
     static let shared = SyncCoordinator()
     private static let day: TimeInterval = 86_400
 
-    /// Everything: health, then places.
+    /// Everything: health, places, then Quick log.
     @discardableResult
     func syncAll(reason: String) async -> String {
         let health = await syncHealthLocked()
         let places = await syncPlacesLocked()
-        return finish(reason, [health, places])
+        let quickLog = await QuickLogger.shared.sync()
+        return finish(reason, [health, places, quickLog])
     }
 
     @discardableResult
@@ -31,6 +33,7 @@ actor SyncCoordinator {
         let line = "\(time) · \(reason)\n" + parts.joined(separator: "\n")
         Settings.shared.lastSync = line
         SyncLog.append(line)
+        WidgetCenter.shared.reloadAllTimelines()
         return line
     }
 
