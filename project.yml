@@ -89,23 +89,3 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(DL_BUNDLE_ID).widgets
-  PreviewShots:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - PreviewShots
-      - App/Shared
-      - path: App/Widgets
-        excludes: [DailyLoggerWidgets.swift]
-    dependencies:
-      - package: LoggerCore
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.kapil.shots
-        GENERATE_INFOPLIST_FILE: true
-schemes:
-  PreviewShots:
-    build:
-      targets: {PreviewShots: [test]}
-    test:
-      targets: [PreviewShots]
