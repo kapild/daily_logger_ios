@@ -36,10 +36,10 @@ struct HealthProvider: TimelineProvider {
     }
 
     /// Read again in half an hour; new sleep and workouts also redraw it when they arrive.
-    func getTimeline(in context: Context, completion: @escaping (Timeline<HealthMoment>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (WidgetKit.Timeline<HealthMoment>) -> Void) {
         Task {
             let moment = await current()
-            completion(Timeline(entries: [moment], policy: .after(moment.date.addingTimeInterval(30 * 60))))
+            completion(WidgetKit.Timeline(entries: [moment], policy: .after(moment.date.addingTimeInterval(30 * 60))))
         }
     }
 

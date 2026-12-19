@@ -36,13 +36,13 @@ struct NextUpProvider: TimelineProvider {
     /// Two hours drawn ahead, a picture a minute, so the countdowns keep moving
     /// without waking anything. New events are picked up about every half hour,
     /// and whenever the app runs.
-    func getTimeline(in context: Context, completion: @escaping (Timeline<NextUpMoment>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (WidgetKit.Timeline<NextUpMoment>) -> Void) {
         let now = Date()
         guard let events = NextUpSource.events(now: now) else {
-            return completion(Timeline(entries: [NextUpMoment(date: now, board: nil)], policy: .after(now.addingTimeInterval(3600))))
+            return completion(WidgetKit.Timeline(entries: [NextUpMoment(date: now, board: nil)], policy: .after(now.addingTimeInterval(3600))))
         }
         let moments = NextUpBoard.ticks(from: now.ms, count: 120).map { NextUpMoment(date: Date(ms: $0), board: Self.board(events, $0)) }
-        completion(Timeline(entries: moments, policy: .after(now.addingTimeInterval(30 * 60))))
+        completion(WidgetKit.Timeline(entries: moments, policy: .after(now.addingTimeInterval(30 * 60))))
     }
 }
 

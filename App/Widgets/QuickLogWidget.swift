@@ -23,11 +23,11 @@ struct QuickLogProvider: TimelineProvider {
 
     /// Now, then each moment it changes by itself: the "logged" line goes after
     /// 15 seconds, the tile unlocks after 2 minutes, counts reset at midnight.
-    func getTimeline(in context: Context, completion: @escaping (Timeline<QuickLogMoment>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (WidgetKit.Timeline<QuickLogMoment>) -> Void) {
         let now = current(Date())
         let later = QuickLog.redraws(now.entries, after: now.date.ms, calendar: .current)
             .map { QuickLogMoment(date: Date(ms: $0), tiles: now.tiles, entries: now.entries) }
-        completion(Timeline(entries: [now] + later, policy: .atEnd))
+        completion(WidgetKit.Timeline(entries: [now] + later, policy: .atEnd))
     }
 
     private func current(_ now: Date) -> QuickLogMoment {
