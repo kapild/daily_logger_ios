@@ -1,0 +1,14 @@
+name: Icon check
+on: {push: {branches: [app-icon]}}
+jobs:
+  icon:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - run: |
+          set -o pipefail
+          xcodebuild -project DailyLogger.xcodeproj -scheme DailyLogger -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -iE 'error:|icon.*warning|warning.*icon|BUILD' || true
+          app=$(find dd -name DailyLogger.app | head -1); ls $app | sed 's/^/APP:/'
+          plutil -p $app/Info.plist | grep -A8 CFBundleIcons | sed 's/^/PLIST:/'
+          xcrun assetutil --info $app/Assets.car | grep -E '"(Name|Appearance|PixelWidth)"' | sort | uniq -c | sed 's/^/CAR:/'
