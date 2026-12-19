@@ -2,7 +2,7 @@ import Foundation
 
 /// Titles and times, worded exactly as the Android app writes them.
 public enum Format {
-    private static func formatter(_ pattern: String, _ tz: TimeZone) -> DateFormatter {
+    static func formatter(_ pattern: String, _ tz: TimeZone) -> DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = tz
@@ -10,7 +10,7 @@ public enum Format {
         return f
     }
 
-    private static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: TimeInterval(ms) / 1000) }
+    static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: TimeInterval(ms) / 1000) }
 
     /// "8:02 am", as used in titles.
     public static func titleTime(_ ms: Int64, _ tz: TimeZone) -> String {

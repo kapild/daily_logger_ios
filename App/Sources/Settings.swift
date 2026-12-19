@@ -13,7 +13,12 @@ final class Settings: ObservableObject {
     static let shared = Settings()
     private let d = UserDefaults.standard
 
-    @Published var calendarID: String? { didSet { d.set(calendarID, forKey: "calendarID") } }
+    @Published var calendarID: String? {
+        didSet {
+            d.set(calendarID, forKey: "calendarID")
+            Shared.calendarID = calendarID
+        }
+    }
     @Published var logSleep: Bool { didSet { d.set(logSleep, forKey: "logSleep") } }
     @Published var logWorkouts: Bool { didSet { d.set(logWorkouts, forKey: "logWorkouts") } }
     @Published var logPlaces: Bool { didSet { d.set(logPlaces, forKey: "logPlaces") } }
@@ -33,6 +38,7 @@ final class Settings: ObservableObject {
         locations = Self.load("locations") ?? [:]
         wifi = Self.load("wifi") ?? [:]
         shuttleWifi = Self.load("shuttleWifi") ?? ["GBUS"]
+        Shared.calendarID = calendarID // for a calendar picked before the widgets existed
     }
 
     func location(_ p: Place) -> PlaceLocation? { locations[p.rawValue] }

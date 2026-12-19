@@ -7,6 +7,8 @@ import LoggerCore
 final class CalendarStore {
     static let shared = CalendarStore()
     let store = EKEventStore()
+    /// One writer at a time: changes are saved together at the end.
+    private let writing = NSLock()
 
     var authorized: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
 
@@ -40,6 +42,7 @@ final class CalendarStore {
     /// Makes `calendar` match `desired` in the window; returns a one-line summary.
     func apply(_ desired: [DesiredEvent], to calendar: EKCalendar, from: Date, to: Date,
                isStale: (String) -> Bool, staleFrom: Date) throws -> String {
+        writing.lock(); defer { writing.unlock() }
         let found = tagged(in: calendar, from: from, to: to)
         let desired = Reconcile.withoutOtherAppsCopies(desired, existing: found.map(\.0))
         let byID = Dictionary(found.map { ($0.0.id, $0.1) }, uniquingKeysWith: { a, _ in a })
