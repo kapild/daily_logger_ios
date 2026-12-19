@@ -123,7 +123,7 @@ struct QuickLogBoard: View {
             TileIcon(tileID: t.id, emoji: t.emoji, size: large ? 36 : 26, dimmed: done)
             Text(label)
                 .font(.system(size: large ? 12 : 10, weight: logged && !done ? .semibold : .medium))
-                .foregroundStyle(logged && !done ? .primary : .secondary)
+                .foregroundStyle(logged && !done ? Color.primary : Color.secondary) // a plain .secondary turns blue inside a Link
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)

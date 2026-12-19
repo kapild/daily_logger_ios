@@ -129,7 +129,7 @@ private struct PastTile: View {
                 Text(tile.relative).font(.system(size: 11))
                 Meter(percent: tile.bar, color: .gray).padding(.top, 5)
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.secondary) // a plain .secondary turns blue inside a Link
             .lineLimit(1)
             .padding(10)
             .frame(maxWidth: .infinity)
