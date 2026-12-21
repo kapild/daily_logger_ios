@@ -38,8 +38,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Daily Logger
-        CFBundleShortVersionString: &version "0.2"
-        CFBundleVersion: &build "2"
+        CFBundleShortVersionString: &version "0.3"
+        CFBundleVersion: &build "3"
         CFBundleURLTypes:
           - CFBundleURLName: $(DL_BUNDLE_ID)
             CFBundleURLSchemes: [dailylogger]
@@ -48,6 +48,7 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSHealthShareUsageDescription: &health Daily Logger reads your sleep and workouts to write them to your calendar, and shows them with your steps and calories on its widget.
+        NSHealthUpdateUsageDescription: &healthSave Daily Logger saves the coffee, alcohol and intimacy you log with Quick log to Apple Health.
         NSCalendarsFullAccessUsageDescription: &calendars Daily Logger writes sleep, workouts, places, commutes and quick logs to the calendar you choose, and shows your next events on its widget.
         NSLocationWhenInUseUsageDescription: Daily Logger uses your location to save home, office and gym.
         NSLocationAlwaysAndWhenInUseUsageDescription: Daily Logger notices when you arrive at or leave home, the office and the gym, to log commutes.
@@ -85,6 +86,7 @@ targets:
         CFBundleVersion: *build
         DLAppGroup: group.$(DL_BUNDLE_ID)
         NSHealthShareUsageDescription: *health
+        NSHealthUpdateUsageDescription: *healthSave
         NSCalendarsFullAccessUsageDescription: *calendars
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

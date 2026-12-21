@@ -1,7 +1,8 @@
 import HealthKit
 import LoggerCore
 
-/// Reads sleep, workouts, steps and calories from Apple Health.
+/// Reads sleep, workouts, steps and calories from Apple Health. Quick log's
+/// own saves are in `HealthWriter`.
 final class HealthSource {
     static let shared = HealthSource()
     let store = HKHealthStore()
@@ -14,12 +15,12 @@ final class HealthSource {
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
     func requestAccess() async throws {
-        try await store.requestAuthorization(toShare: [], read: readTypes)
+        try await store.requestAuthorization(toShare: HealthWriter.shareTypes, read: readTypes)
     }
 
-    /// Whether Health has something to ask you: never asked, or a newer version reads more.
+    /// Whether Health has something to ask you: never asked, or a newer version reads or saves more.
     func shouldAsk() async -> Bool {
-        (try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)) == .shouldRequest
+        (try? await store.statusForAuthorizationRequest(toShare: HealthWriter.shareTypes, read: readTypes)) == .shouldRequest
     }
 
     func sleepSamples(from: Date, to: Date) async throws -> [SleepSample] {

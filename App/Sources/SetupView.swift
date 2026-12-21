@@ -28,7 +28,7 @@ struct SetupView: View {
             } header: { Text("Status") }
 
             Section {
-                permission("Apple Health (sleep, workouts, steps, calories)", ok: healthAsked) {
+                permission("Apple Health (reads sleep and activity, saves quick logs)", ok: healthAsked) {
                     Task {
                         try? await HealthSource.shared.requestAccess()
                         healthAsked = await !HealthSource.shared.shouldAsk()
