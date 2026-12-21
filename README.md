@@ -22,6 +22,8 @@ medium and large, and they use Apple's system colours, so they switch with light
 
 - **Quick log:** tap a tile to log it now. The tile locks for 2 minutes so a double tap logs once, and
   Edit and Undo show for 15 seconds. Choose and reorder tiles, or add your own, in the **Log** tab.
+  Coffee (two espresso shots, 128 mg of caffeine), Alcohol (1 drink) and Intimate are also saved to
+  Apple Health, and edits and Undo change the Health copy too.
 - **Next Up:** the last two events, a "now" line, and a countdown to the next three (medium: the next
   two). Each event has its calendar's colour, and the one happening now is solid. Tap an event to open
   Calendar at that time. Choose which calendars show under **Setup › 5**.

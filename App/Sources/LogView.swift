@@ -218,7 +218,8 @@ private struct EntrySheet: View {
                 Section {
                     TextField("Note (optional)", text: $note, axis: .vertical)
                 } footer: {
-                    Text("In your calendar: \(Format.markerTitle(tile.label, at: start.ms, .current))")
+                    let health = QuickLogHealth.label(for: tile.id).map { "\nIn Apple Health: \($0)" } ?? ""
+                    Text("In your calendar: \(Format.markerTitle(tile.label, at: start.ms, .current))" + health)
                 }
                 if let entry {
                     Button("Delete", role: .destructive) {

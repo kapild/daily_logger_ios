@@ -28,11 +28,16 @@ public struct LogEntry: Codable, Equatable, Identifiable, Sendable {
     public var note: String
     /// When it was logged, which can be later than when it happened.
     public var tappedMs: Int64
+    /// When it was last saved or edited. Missing in entries from before Health sync.
+    public var savedMs: Int64?
+
+    /// Goes up with each edit.
+    public var version: Int64 { savedMs ?? tappedMs }
 
     public var endMs: Int64 { startMs + Int64(minutes) * 60_000 }
 
     public init(id: String, tileID: String, label: String, emoji: String, startMs: Int64,
-                minutes: Int = QuickLog.defaultMinutes, note: String = "", tappedMs: Int64) {
+                minutes: Int = QuickLog.defaultMinutes, note: String = "", tappedMs: Int64, savedMs: Int64? = nil) {
         self.id = id
         self.tileID = tileID
         self.label = label
@@ -41,6 +46,7 @@ public struct LogEntry: Codable, Equatable, Identifiable, Sendable {
         self.minutes = minutes
         self.note = note
         self.tappedMs = tappedMs
+        self.savedMs = savedMs
     }
 }
 
