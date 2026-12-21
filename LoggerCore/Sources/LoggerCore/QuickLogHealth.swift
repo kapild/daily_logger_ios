@@ -67,7 +67,10 @@ public enum QuickLogHealth {
     public static func plan(want: [HealthEntry], have: [SavedHealthEntry], removed: Set<String>)
         -> (save: [HealthEntry], delete: [String]) {
         let saved = Dictionary(have.map { ($0.syncID, $0.version) }, uniquingKeysWith: max)
-        let save = want.filter { saved[$0.syncID].map { $0 < $1.version } ?? true }
+        let save = want.filter { w in
+            guard let version = saved[w.syncID] else { return true }
+            return version < w.version
+        }
         let wanted = Set(want.map(\.syncID))
         let delete = Set(have.map(\.syncID)).intersection(removed).subtracting(wanted).sorted()
         return (save, delete)
