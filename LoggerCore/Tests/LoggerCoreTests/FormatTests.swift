@@ -74,7 +74,22 @@ final class HealthTests: XCTestCase {
         XCTAssertEqual(e.tag, "sleep:hk:u1")
         XCTAssertTrue(e.notes.contains("Deep: 42m in 1 segment"), e.notes)
         XCTAssertTrue(e.notes.contains("Awake: 18m"), e.notes)
+        XCTAssertTrue(e.notes.contains("\nTimeline: -16 D42 L158 A18 R191\n"), e.notes)
         XCTAssertTrue(e.notes.hasSuffix("Source: Withings\n[hc:sleep:hk:u1]"), e.notes)
+    }
+
+    func testTimelineWithOverlapsAndSeconds() {
+        let src = "Watch"
+        let samples = [
+            SleepSample(uuid: "a", start: at(23, 16, day: 12), end: at(1, 6), stage: .core, source: src),
+            // Awake for 22 min 24 s while light sleep was also recorded.
+            SleepSample(uuid: "b", start: at(23, 51, day: 12) + 13_000, end: at(0, 13) + 37_000, stage: .awake, source: src),
+            SleepSample(uuid: "c", start: at(1, 6), end: at(1, 30) + 30_000, stage: .deep, source: src),
+            SleepSample(uuid: "d", start: at(1, 30) + 30_000, end: at(1, 30) + 40_000, stage: .awake, source: src), // too short to show
+            SleepSample(uuid: "e", start: at(1, 30) + 40_000, end: at(2), stage: .rem, source: src),
+        ]
+        let session = SleepBuilder.sessions(samples)[0]
+        XCTAssertEqual(SleepBuilder.timeline(session), "L35 A22.5 L52.5 D24.5 R29.5")
     }
 
     func testWorkout() {
