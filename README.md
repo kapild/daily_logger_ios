@@ -6,7 +6,7 @@ Android app, so history carries straight on.
 
 | You see in the calendar | Comes from |
 | --- | --- |
-| `Sleep \| Dur: 6 hours 47 mins \| Start: 11:24 pm End: 6:29 am`, with stages in the notes | Apple Health (Withings, Apple Watch, ...) |
+| `Sleep \| Dur: 6 hours 47 mins \| Start: 11:24 pm End: 6:29 am`, with stages in the notes and when each one happened (`Timeline: L35 A22.5 D24`) | Apple Health (Withings, Apple Watch, ...) |
 | `Run \| Dur: 32 mins \| ...` | Apple Health workouts |
 | `Left home \| At: 8:02 am`, `Arrived office \| At: 9:01 am`, `At work \| Dur: ...` | iOS region monitoring of your saved places |
 | `Commute to work by car \| Dur: 52 mins \| ...` | places plus car Bluetooth (a Shortcuts automation) or motion |

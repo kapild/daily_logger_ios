@@ -60,6 +60,46 @@ public enum SleepBuilder {
         return out.sorted { $0.start < $1.start }
     }
 
+    /// "L35 A22.5 D24": minutes in each stage from the start on, to the half minute, so
+    /// other apps can draw the night. Where samples overlap, awake wins, then deep, REM,
+    /// light (L) and asleep with no stage (S). "-" is time with no stage at all.
+    public static func timeline(_ s: SleepSession) -> String {
+        let order: [(stage: SleepSample.Stage, letter: String)] = [
+            (.awake, "A"), (.deep, "D"), (.rem, "R"), (.core, "L"), (.asleep, "S"),
+        ]
+        let staged = s.samples.filter { $0.stage != .inBed }
+        let start = s.start
+        var edges: Set<Int64> = [start, s.end]
+        for sample in staged {
+            edges.insert(sample.start)
+            edges.insert(sample.end)
+        }
+        var runs: [(letter: String, end: Int64)] = []
+        var from = start
+        for to in edges.sorted().dropFirst() {
+            let on = staged.filter { $0.start < to && $0.end > from }.map(\.stage)
+            let letter = order.first(where: { on.contains($0.stage) })?.letter ?? "-"
+            if let last = runs.last, last.letter == letter {
+                runs[runs.count - 1].end = to
+            } else {
+                runs.append((letter: letter, end: to))
+            }
+            from = to
+        }
+        // Rounding where each run ends, not how long it is, keeps the times from drifting.
+        var parts: [String] = []
+        var at: Int64 = 0
+        for run in runs {
+            let end = (run.end - start + 15_000) / 30_000
+            let halves = end - at
+            at = end
+            if halves > 0 {
+                parts.append("\(run.letter)\(halves / 2)\(halves % 2 == 1 ? ".5" : "")")
+            }
+        }
+        return parts.joined(separator: " ")
+    }
+
     /// "Sleep | Dur: 6 hours 47 mins | Start: 11:24 pm End: 6:29 am", with the
     /// stages in the notes, as the Android app writes it.
     public static func event(_ s: SleepSession, tz: TimeZone) -> DesiredEvent {
@@ -84,6 +124,7 @@ public enum SleepBuilder {
             let unstaged = s.total(.asleep)
             if unstaged > 0 { lines.append("Asleep, no stage: \(d(unstaged))") }
             lines.append("Awake: \(d(s.total(.awake)))")
+            lines.append("Timeline: \(timeline(s))")
         }
         lines.append("")
         lines.append("Source: \(s.source)")
