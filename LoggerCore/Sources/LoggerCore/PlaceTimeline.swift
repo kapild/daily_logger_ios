@@ -59,6 +59,9 @@ public struct Timeline {
 ///  - With no exit seen, the stay ends when the car or shuttle was detected.
 ///  - Shuttle rides run from joining its Wi-Fi to getting off; a drop of up
 ///    to 10 minutes is the same ride.
+///  - A drive while you're staying at a saved place, with no exit seen, isn't
+///    a drive (getting in and out of the car at home, or the motion sensor
+///    guessing). A drive that runs on after you arrived ends when you arrived.
 public enum PlaceTimeline {
     static let minute: Int64 = 60_000
     public static let flapMs = 10 * minute
@@ -69,6 +72,11 @@ public enum PlaceTimeline {
     static let rideGapMs = 10 * minute
     static let minRideMs = 2 * minute
     static let maxRideMs = 180 * minute
+    /// Exits are often seen several minutes after you've driven off, so a drive
+    /// ending this close to one counts as leaving.
+    static let exitLagMs = 15 * minute
+    /// Arrivals fire as you near a place, so a drive may run on this long after one.
+    static let arriveSlackMs = 2 * minute
 
     public static func build(_ signals: [Signal], geofenced: Set<Place>) -> Timeline {
         var visits: [Visit] = []
@@ -81,6 +89,7 @@ public enum PlaceTimeline {
         var last: Visit?
         var hint: Signal?
         var carOn: Signal?
+        var lastCarOff: Int64?
 
         func close(_ v: Visit, _ ts: Int64, _ id: Int64, _ source: String, _ detail: String, known: Bool) {
             v.end = ts
@@ -150,6 +159,8 @@ public enum PlaceTimeline {
 
             case .carOn:
                 if carOn == nil { carOn = s }
+                // Got out of the car and back in without leaving: this is the time that might be leaving.
+                if let h = hint, h.type == .carOn, let off = lastCarOff, off > h.ts { hint = nil }
                 moving(s, "car")
 
             case .carOff:
@@ -157,6 +168,7 @@ public enum PlaceTimeline {
                     drives.append(Drive(start: on.ts, end: s.ts, id: on.id, device: on.detail))
                 }
                 carOn = nil
+                lastCarOff = s.ts
 
             case .shuttle:
                 shuttleTimes.append(s.ts)
@@ -203,6 +215,20 @@ public enum PlaceTimeline {
                 }
             }
         }
-        return Timeline(visits: kept, trips: trips, drives: drives, shuttleTimes: shuttleTimes, rides: rides)
+        return Timeline(visits: kept, trips: trips, drives: drivesOutside(drives, kept), shuttleTimes: shuttleTimes, rides: rides)
+    }
+
+    /// Drops drives that happened while you stayed at a saved place, and cuts
+    /// drives that run on after you arrived at one.
+    static func drivesOutside(_ drives: [Drive], _ visits: [Visit]) -> [Drive] {
+        drives.compactMap { d in
+            var end = d.end
+            for v in visits where v.startKnown && (v.end == nil || v.endKnown) {
+                let stayEnd = v.end ?? .max
+                if d.start >= v.start && end <= stayEnd - exitLagMs { return nil }
+                if d.start < v.start && end > v.start + arriveSlackMs && end <= stayEnd { end = v.start + arriveSlackMs }
+            }
+            return end - d.start >= minDriveMs ? Drive(start: d.start, end: end, id: d.id, device: d.device) : nil
+        }
     }
 }
