@@ -106,18 +106,19 @@ final class DrivesAtHomeTests: XCTestCase {
     }
 
     private func day(_ s: Signals) -> [Signal] {
-        [s.make(at(8), .arrive, .home)]
-            + drive(s, at(10, 49), at(10, 52))
-            + [s.make(at(10, 58), .leave, .home)]
-            + drive(s, at(11, 49), at(12, 6))
-            + [s.make(at(12), .arrive, .home)]
-            + drive(s, at(13, 45), at(14, 13))
-            + drive(s, at(14, 23), at(15, 8))
-            + drive(s, at(15, 25), at(15, 32))
-            + drive(s, at(16, 7), at(16, 21))
-            + [s.make(at(16, 9), .leave, .home)]
-            + drive(s, at(17, 30), at(18, 3))
-            + [s.make(at(17, 45), .arrive, .home)]
+        var out: [Signal] = [s.make(at(8), .arrive, .home)]
+        out += drive(s, at(10, 49), at(10, 52))
+        out.append(s.make(at(10, 58), .leave, .home))
+        out += drive(s, at(11, 49), at(12, 6))
+        out.append(s.make(at(12), .arrive, .home))
+        out += drive(s, at(13, 45), at(14, 13))
+        out += drive(s, at(14, 23), at(15, 8))
+        out += drive(s, at(15, 25), at(15, 32))
+        out += drive(s, at(16, 7), at(16, 21))
+        out.append(s.make(at(16, 9), .leave, .home))
+        out += drive(s, at(17, 30), at(18, 3))
+        out.append(s.make(at(17, 45), .arrive, .home))
+        return out
     }
 
     private func drives(_ signals: [Signal]) -> [[Int64]] {
@@ -154,11 +155,11 @@ final class DrivesAtHomeTests: XCTestCase {
     /// With no exit seen, the stay ends at the last time you got in the car, not the first.
     func testGettingInAndOutDoesNotMoveWhenYouLeft() {
         let s = Signals()
-        let signals = [s.make(at(8), .arrive, .home)]
-            + drive(s, at(13, 45), at(14, 13))
-            + [s.make(at(16, 7), .carOn, source: "motion", detail: "Driving"),
-               s.make(at(16, 50), .carOff, source: "motion", detail: "Driving"),
-               s.make(at(16, 52), .arrive, .office)]
+        var signals: [Signal] = [s.make(at(8), .arrive, .home)]
+        signals += drive(s, at(13, 45), at(14, 13))
+        signals.append(s.make(at(16, 7), .carOn, source: "motion", detail: "Driving"))
+        signals.append(s.make(at(16, 50), .carOff, source: "motion", detail: "Driving"))
+        signals.append(s.make(at(16, 52), .arrive, .office))
         let t = PlaceTimeline.build(signals, geofenced: geofenced)
         XCTAssertEqual(t.visits[0].end, at(16, 7))
         XCTAssertEqual(t.trips.map { [$0.start, $0.end] }, [[at(16, 7), at(16, 52)]])
