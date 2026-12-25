@@ -96,3 +96,73 @@ final class TimelineTests: XCTestCase {
         XCTAssertTrue(later.contains { $0.title.hasPrefix("Left office") })
     }
 }
+
+/// Drives on 24 Dec 2026, from the motion sensor, while working at home.
+final class DrivesAtHomeTests: XCTestCase {
+    let geofenced: Set<Place> = [.home, .office]
+
+    private func drive(_ s: Signals, _ from: Int64, _ to: Int64, detail: String = "Driving") -> [Signal] {
+        [s.make(from, .carOn, source: "motion", detail: detail), s.make(to, .carOff, source: "motion", detail: detail)]
+    }
+
+    private func day(_ s: Signals) -> [Signal] {
+        var out: [Signal] = [s.make(at(8), .arrive, .home)]
+        out += drive(s, at(10, 49), at(10, 52))
+        out.append(s.make(at(10, 58), .leave, .home))
+        out += drive(s, at(11, 49), at(12, 6))
+        out.append(s.make(at(12), .arrive, .home))
+        out += drive(s, at(13, 45), at(14, 13))
+        out += drive(s, at(14, 23), at(15, 8))
+        out += drive(s, at(15, 25), at(15, 32))
+        out += drive(s, at(16, 7), at(16, 21))
+        out.append(s.make(at(16, 9), .leave, .home))
+        out += drive(s, at(17, 30), at(18, 3))
+        out.append(s.make(at(17, 45), .arrive, .home))
+        return out
+    }
+
+    private func drives(_ signals: [Signal]) -> [[Int64]] {
+        PlaceTimeline.build(signals.sorted { $0.ts < $1.ts }, geofenced: geofenced).drives.map { [$0.start, $0.end] }
+    }
+
+    func testDrivesWhileHomeAreDroppedAndOnesThatRanOnAreCut() {
+        XCTAssertEqual(drives(day(Signals())), [
+            [at(10, 49), at(10, 52)], // just before the exit was seen: leaving
+            [at(11, 49), at(12, 2)],  // cut 2 minutes after arriving home
+            [at(16, 7), at(16, 21)],  // started at home, left at 4:09
+            [at(17, 30), at(17, 47)],
+        ])
+    }
+
+    func testNoDriveEventsWhileHome() {
+        let s = Signals()
+        let signals = [s.make(at(12), .arrive, .home)] + drive(s, at(13, 45), at(14, 13)) + drive(s, at(14, 23), at(15, 8))
+        let events = PlacesBuilder.build(PlaceTimeline.build(signals, geofenced: geofenced), now: at(23), tz: la)
+        XCTAssertFalse(events.contains { $0.title.hasPrefix("Drive |") }, "\(events.map(\.title))")
+    }
+
+    func testStillHomeNow() {
+        let s = Signals()
+        XCTAssertEqual(drives([s.make(at(8), .arrive, .home)] + drive(s, at(9), at(9, 30))), [])
+    }
+
+    func testCarBluetoothAtHomeToo() {
+        let s = Signals()
+        let signals = [s.make(at(8), .arrive, .home)] + drive(s, at(9), at(9, 20), detail: "Tesla")
+        XCTAssertEqual(drives(signals), [])
+    }
+
+    /// With no exit seen, the stay ends at the last time you got in the car, not the first.
+    func testGettingInAndOutDoesNotMoveWhenYouLeft() {
+        let s = Signals()
+        var signals: [Signal] = [s.make(at(8), .arrive, .home)]
+        signals += drive(s, at(13, 45), at(14, 13))
+        signals.append(s.make(at(16, 7), .carOn, source: "motion", detail: "Driving"))
+        signals.append(s.make(at(16, 50), .carOff, source: "motion", detail: "Driving"))
+        signals.append(s.make(at(16, 52), .arrive, .office))
+        let t = PlaceTimeline.build(signals, geofenced: geofenced)
+        XCTAssertEqual(t.visits[0].end, at(16, 7))
+        XCTAssertEqual(t.trips.map { [$0.start, $0.end] }, [[at(16, 7), at(16, 52)]])
+        XCTAssertEqual(t.drives.map(\.start), [at(16, 7)])
+    }
+}
